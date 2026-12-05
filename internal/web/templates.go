@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/cozycole/thesketchdb/internal/models"
-	"github.com/cozycole/thesketchdb/ui"
 )
 
 const (
@@ -112,7 +111,7 @@ func inc(i int) int {
 // functions to be used within templates (since you can call
 // functions from template). NOTE: The tempalte functions should only
 // return a single value
-var functions = template.FuncMap{
+var TemplateFunctions = template.FuncMap{
 	"dict":        dict,
 	"until":       until,
 	"derefString": derefString,
@@ -120,33 +119,41 @@ var functions = template.FuncMap{
 }
 
 // Getting mapping of html page filename to template set for the page
-func NewTemplateCache() (map[string]*template.Template, error) {
-	cache := map[string]*template.Template{}
+func NewTemplateCache(
+	files fs.FS,
+	funcs template.FuncMap,
+) (map[string]*template.Template, error) {
+	cache := make(map[string]*template.Template)
 
-	// Add all pages and partials to the cache
-	pages, err := fs.Glob(ui.Files, "html/**/*.gohtml")
+	pages, err := fs.Glob(files, "html/**/*.gohtml")
 	if err != nil {
 		return nil, err
 	}
 
 	for _, page := range pages {
-		// fmt.Println(page)
-		name := filepath.Base(page)
-
-		patterns := []string{
-			"html/base.gohtml",
-			"html/partials/*.gohtml",
-			page,
-		}
-
-		// Register the funcMap before parsing the files
-		ts, err := template.New(name).Funcs(functions).ParseFS(ui.Files, patterns...)
+		ts, err := ParseTemplate(files, page, funcs)
 		if err != nil {
 			return nil, err
 		}
 
-		cache[name] = ts
+		cache[filepath.Base(page)] = ts
 	}
 
 	return cache, nil
+}
+
+func ParseTemplate(
+	files fs.FS,
+	page string,
+	funcs template.FuncMap,
+) (*template.Template, error) {
+	patterns := []string{
+		"html/base.gohtml",
+		"html/partials/*.gohtml",
+		page,
+	}
+
+	return template.New(filepath.Base(page)).
+		Funcs(funcs).
+		ParseFS(files, patterns...)
 }

@@ -2,6 +2,7 @@ package web
 
 import (
 	"html/template"
+	"io/fs"
 	"log"
 
 	"github.com/alexedwards/scs/v2"
@@ -15,6 +16,8 @@ import (
 type Application struct {
 	ErrorLog       *log.Logger
 	InfoLog        *log.Logger
+	TemplateFS     fs.FS
+	TemplateFuncs  template.FuncMap
 	TemplateCache  map[string]*template.Template
 	FileStorage    fileStore.FileStorageInterface
 	ArchiveStorage fileStore.FileStorageInterface
@@ -50,6 +53,8 @@ func NewApplication(
 		Config:         config,
 		InfoLog:        deps.InfoLog,
 		ErrorLog:       deps.ErrorLog,
+		TemplateFS:     deps.TemplateFS,
+		TemplateFuncs:  deps.TemplateFuncs,
 		TemplateCache:  deps.TemplateCache,
 		SessionManager: deps.SessionManager,
 		FormDecoder:    deps.FormDecoder,

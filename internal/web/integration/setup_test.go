@@ -69,7 +69,7 @@ func newTestDependencies(
 	opts TestOptions,
 ) web.AppDependencies {
 	t.Helper()
-	templateCache, err := web.NewTemplateCache()
+	templateCache, err := web.NewTemplateCache(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

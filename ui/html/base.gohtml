@@ -8,12 +8,16 @@
       <meta name="theme-color" content="#0f172a" />
       <title>{{ template "title" . }} | theSketchDb</title>
       {{ block "header-tags" . }}{{ end }}
-      <link rel="stylesheet" href="/static/css/{{ index .Assets "css" }}" />
       <link
         rel="shortcut icon"
         href="/static/img/favicon.ico"
         type="image/x-icon"
       />
+      {{ viteEntry "styles/styles.css" }}
+      {{ viteClient }}
+      {{ viteEntry "src/vanilla/main.js" }}
+
+      {{ block "assets" . }}{{ end }}
     </head>
     <body
       hx-ext="response-targets"
@@ -23,7 +27,6 @@
       {{ template "nav" . }}
       {{ template "main" . }}
       {{ template "footer" . }}
-      <script src="/static/js/{{ index .Assets "js" }}"></script>
     </body>
   </html>
 {{ end }}
