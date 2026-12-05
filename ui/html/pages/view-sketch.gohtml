@@ -13,7 +13,11 @@
           <div
             class="thumbnail toggleSketch basis-auto w-full lg:basis-[640px] md:max-w-[640px]"
           >
-            <button class="relative block w-full">
+            <button
+              class="relative block w-full {{ if .YoutubeId }}
+                cursor-pointer
+              {{ end }}"
+            >
               <div class="aspect-video w-full object-cover block">
                 <img
                   class="rounded-lg w-full lg:object-cover lg:h-full block"
@@ -21,12 +25,15 @@
                   data-fallback="/static/img/missing-thumbnail.jpg"
                 />
               </div>
-              <div
-                class="absolute right-1 bottom-1 w-12 text-white 
-            rounded-full bg-slate-950 bg-opacity-60"
-              >
-                {{ template "play-button" }}
-              </div>
+
+              {{ if .YoutubeId }}
+                <div
+                  class="absolute right-1 bottom-1 w-12 text-white 
+            rounded-full bg-slate-950/60"
+                >
+                  {{ template "play-button" }}
+                </div>
+              {{ end }}
             </button>
           </div>
           <div

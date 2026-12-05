@@ -2,8 +2,8 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
+	"io/fs"
 	"log"
 	"os"
 	"time"
@@ -19,7 +19,9 @@ import (
 
 	"github.com/cozycole/thesketchdb/internal/fileStore"
 	"github.com/cozycole/thesketchdb/internal/mail"
+	"github.com/cozycole/thesketchdb/internal/vite"
 	"github.com/cozycole/thesketchdb/internal/web"
+	"github.com/cozycole/thesketchdb/ui"
 )
 
 func newDependencies(
@@ -77,24 +79,29 @@ func newDependencies(
 	sessionManager.Lifetime = 90 * 24 * time.Hour
 	sessionManager.Cookie.Secure = true
 
-	templateCache, err := web.NewTemplateCache()
+	viteAssets, err := vite.New(
+		config.DevEnv,
+		config.ManifestPath,
+	)
+	if err != nil {
+		return web.AppDependencies{}, nil, err
+	}
+
+	var templateFS fs.FS = ui.Files
+	if config.DevEnv {
+		templateFS = os.DirFS("./ui")
+	}
+
+	templateFuncs := web.TemplateFunctions
+	templateFuncs["viteEntry"] = viteAssets.Entry
+	templateFuncs["viteClient"] = viteAssets.Client
+
+	templateCache, err := web.NewTemplateCache(templateFS, templateFuncs)
 	if err != nil {
 		return web.AppDependencies{}, nil, err
 	}
 
 	formDecoder := form.NewDecoder()
-
-	var assets = map[string]string{
-		"css": "dist/styles.css",
-		"js":  "dist/main.js",
-	}
-
-	if !dev {
-		assets, err = loadAssets(assets)
-		if err != nil {
-			return web.AppDependencies{}, nil, err
-		}
-	}
 
 	success = true
 	return web.AppDependencies{
@@ -102,12 +109,13 @@ func newDependencies(
 		FileStorage:    fileStorage,
 		ArchiveStorage: archiveStorage,
 		Mailer:         mailer,
+		TemplateFS:     templateFS,
+		TemplateFuncs:  templateFuncs,
 		TemplateCache:  templateCache,
 		FormDecoder:    formDecoder,
 		SessionManager: sessionManager,
 		InfoLog:        log.New(os.Stdout, "INFO\t", log.Ldate|log.Ltime),
 		ErrorLog:       log.New(os.Stderr, "ERROR\t", log.Ldate|log.Ltime|log.Lshortfile),
-		Assets:         assets,
 	}, cleanup, nil
 }
 
@@ -133,27 +141,6 @@ func S3Client(endpoint, key, secret string) *s3.S3 {
 
 	newSession := session.Must(session.NewSession(s3Config))
 	return s3.New(newSession)
-}
-
-func loadAssets(staticAssets map[string]string) (map[string]string, error) {
-	f, err := os.Open("./dist/manifest.json")
-	if err != nil {
-		log.Println("No asset manifest found — using default asset names")
-		return staticAssets, nil
-	}
-	defer f.Close()
-
-	manifest := map[string]string{}
-	if err := json.NewDecoder(f).Decode(&manifest); err != nil {
-		log.Printf("Failed to parse manifest.json: %v — using default asset names", err)
-		return nil, err
-	}
-
-	// Merge manifest into StaticAssets (overrides defaults)
-	for k, v := range manifest {
-		staticAssets[k] = v
-	}
-	return staticAssets, nil
 }
 
 func env(key string, dev bool) string {

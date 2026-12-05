@@ -47,30 +47,9 @@ migrations/up: confirm
 dev/app:
 	air -c ./.air.toml 
 
-.PHONY: dev/tailwind
-dev/tailwind:
-	npx tailwind \
-	  -c ./tailwind.config.js \
-	  -i ./ui/static/css/styles.css \
-	  -o ./ui/static/css/dist/styles.css \
-	  --watch 
-
-.PHONY: dev/esbuild
-dev/esbuild:
-	npx esbuild ./ui/static/js/main.js \
-	  --bundle \
-	  --outfile=./ui/static/js/dist/main.js \
-	  --sourcemap \
-	  --watch=forever 
-
-.PHONY: dev/browser-sync
-dev/browser-sync:
-	npx browser-sync start \
-	  --watch \
-	  --files 'cmd/**/*, internal/**/*, ui/**/*' \
-	  --reload-delay 1800 \
-	  --port 4001 \
-	  --proxy 'localhost:8080'
+.PHONY: dev/vite
+dev/vite:
+	cd ui; npm run dev
 
 ## db/psql: connect to the database using psql
 .PHONY: db/psql

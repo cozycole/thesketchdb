@@ -51,7 +51,7 @@ export function initHome() {
 
   let elements = document.getElementsByClassName("glideCarousel");
   if (isTouchDevice) {
-    for (carousel of elements) {
+    for (const carousel of elements) {
       let track = carousel.querySelector(".gt");
       let slides = carousel.querySelector(".gs");
       track.classList.toggle("glide__track");
@@ -62,7 +62,7 @@ export function initHome() {
       carousel.querySelector(".glide__arrows").classList.toggle("hidden");
     }
   } else {
-    for (carousel of elements) {
+    for (const carousel of elements) {
       if (carousel.classList.contains("sketch")) {
         new Glide(carousel, {
           type: "slider",

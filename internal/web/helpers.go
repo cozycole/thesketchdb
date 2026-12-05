@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html/template"
 	"io"
+	"io/fs"
 	"maps"
 	"mime/multipart"
 	"net/http"
@@ -125,9 +127,8 @@ func (app *Application) isAutheticated(r *http.Request) bool {
 }
 
 func (app *Application) render(r *http.Request, w http.ResponseWriter, status int, page string, baseTemplate string, data any) {
-	ts, ok := app.TemplateCache[page]
-	if !ok {
-		err := fmt.Errorf("the template %s does not exist", page)
+	ts, err := app.getTemplate(page)
+	if err != nil {
 		r.Header.Set("HX-Request", "false")
 		app.serverError(r, w, err)
 		return
@@ -137,7 +138,6 @@ func (app *Application) render(r *http.Request, w http.ResponseWriter, status in
 
 	// write template to buffer instead of straight to
 	// the http.ResponseWriter
-	var err error
 	if baseTemplate != "" {
 		err = ts.ExecuteTemplate(buf, baseTemplate, data)
 	} else {
@@ -153,6 +153,38 @@ func (app *Application) render(r *http.Request, w http.ResponseWriter, status in
 	// If the template is written to the buffer
 	w.WriteHeader(status)
 	buf.WriteTo(w)
+}
+
+func (app *Application) getTemplate(name string) (*template.Template, error) {
+	if app.Config.DevEnv {
+		pages, err := fs.Glob(
+			app.TemplateFS,
+			"html/**/"+name,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		if len(pages) != 1 {
+			return nil, fmt.Errorf(
+				"expected one template matching %q, found %d",
+				name, len(pages),
+			)
+		}
+
+		return ParseTemplate(
+			app.TemplateFS,
+			pages[0],
+			app.TemplateFuncs,
+		)
+	}
+
+	ts, ok := app.TemplateCache[name]
+	if !ok {
+		return nil, fmt.Errorf("template %q not found", name)
+	}
+
+	return ts, nil
 }
 
 // *** API HELPERS ***

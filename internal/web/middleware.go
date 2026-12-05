@@ -16,28 +16,66 @@ const userContextKey = contextKey("user")
 
 func (app *Application) secureHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		scriptSrc := "script-src 'self' https://www.youtube.com"
-		scriptSrcElem := "script-src https://static.cloudflareinsights.com"
-		if app.Config.DebugMode {
-			// browser sync injects script
-			scriptSrc += " 'unsafe-inline'"
-			scriptSrcElem += " 'unsafe-inline'"
+		scriptSrc := []string{
+			"'self'",
+			"https://www.youtube.com",
+			"https://static.cloudflareinsights.com",
 		}
 
-		w.Header().Set("Content-Security-Policy",
-			"default-src 'self'; "+
-				scriptSrc+";"+
-				scriptSrcElem+";"+
-				"connect-src 'self' https://www.youtube.com https://*.digitaloceanspaces.com data:;"+
-				"frame-src 'self' https://www.youtube.com;"+
-				"style-src 'self' fonts.googleapis.com;"+
-				"img-src 'self' data: blob: https://*.digitaloceanspaces.com https://i.ytimg.com https://*.ytimg.com https://www.gstatic.com;"+
-				"font-src 'self' fonts.gstatic.com;",
-		)
+		connectSrc := []string{
+			"'self'",
+			"https://www.youtube.com",
+			"https://*.digitaloceanspaces.com",
+			"data:",
+		}
 
+		styleSrc := []string{
+			"'self'",
+			"https://fonts.googleapis.com",
+		}
+
+		imgSrc := []string{
+			"'self'",
+			"data:",
+			"blob:",
+			"https://*.digitaloceanspaces.com",
+			"https://i.ytimg.com",
+			"https://*.ytimg.com",
+			"https://www.gstatic.com",
+		}
+
+		fontSrc := []string{
+			"'self'",
+			"https://fonts.gstatic.com",
+		}
+
+		if app.Config.DevEnv {
+			viteOrigin := "http://localhost:5173"
+
+			scriptSrc = append(scriptSrc, viteOrigin, "'unsafe-inline'")
+			styleSrc = append(styleSrc, viteOrigin, "'unsafe-inline'")
+			connectSrc = append(connectSrc, viteOrigin, "ws://localhost:5173")
+			imgSrc = append(imgSrc, viteOrigin)
+			fontSrc = append(fontSrc, viteOrigin)
+		}
+
+		directives := []string{
+			"default-src 'self'",
+			"script-src " + strings.Join(scriptSrc, " "),
+			"connect-src " + strings.Join(connectSrc, " "),
+			"style-src " + strings.Join(styleSrc, " "),
+			"img-src " + strings.Join(imgSrc, " "),
+			"font-src " + strings.Join(fontSrc, " "),
+			"frame-src 'self' https://www.youtube.com",
+			"frame-ancestors 'none'",
+			"object-src 'none'",
+			"base-uri 'self'",
+		}
+
+		w.Header().Set("Content-Security-Policy", strings.Join(directives, "; "))
 		w.Header().Set("Referrer-Policy", "origin-when-cross-origin")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("X-Frame-Options", "deny")
+		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("X-XSS-Protection", "0")
 
 		next.ServeHTTP(w, r)

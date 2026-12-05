@@ -36,7 +36,7 @@ func main() {
 	srv := &http.Server{
 		Addr:     *addr,
 		ErrorLog: app.ErrorLog,
-		Handler:  app.Routes("./ui/static/", *serveStatic),
+		Handler:  app.Routes("./ui/public/", *serveStatic),
 	}
 
 	app.InfoLog.Printf("Starting server on %s with origin %s", *addr, config.Origin)

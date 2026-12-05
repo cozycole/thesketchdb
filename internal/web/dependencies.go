@@ -2,6 +2,7 @@ package web
 
 import (
 	"html/template"
+	"io/fs"
 	"log"
 
 	"github.com/alexedwards/scs/v2"
@@ -14,6 +15,8 @@ import (
 
 type AppDependencies struct {
 	DB             *pgxpool.Pool
+	TemplateFS     fs.FS
+	TemplateFuncs  template.FuncMap
 	TemplateCache  map[string]*template.Template
 	SessionManager *scs.SessionManager
 	FormDecoder    *form.Decoder
