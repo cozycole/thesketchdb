@@ -10,7 +10,7 @@ func loadConfig(dev, debug bool) web.AppConfig {
 	config := web.AppConfig{
 		DevEnv:           dev,
 		DebugMode:        debug,
-		ManifestPath:     "./ui/dist/.vite/manifest.json",
+		ManifestPath:     "./dist/manifest.json",
 		PasswordTTL:      30 * time.Minute,
 		ActivationTTL:    24 * time.Hour,
 		PageSize:         24,

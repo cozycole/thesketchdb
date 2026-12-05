@@ -45,6 +45,10 @@ func New(development bool, manifestPath string) (*ViteAssets, error) {
 		return nil, fmt.Errorf("decode vite manifest: %w", err)
 	}
 
+	if !development && len(v.manifest) == 0 {
+		return nil, fmt.Errorf("vite manifest is empty")
+	}
+
 	return v, nil
 }
 
